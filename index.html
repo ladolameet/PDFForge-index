@@ -1,0 +1,2339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDFForge – Professional PDF Processing Platform</title>
+    <meta name="description" content="All-in-one PDF toolkit. Merge, split, rotate, edit, convert, and compress PDFs instantly in your browser." />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js">
+    </script>
+
+    <style>
+        /* ═══════════════════════════════════════
+           DESIGN TOKENS – LIGHT GLASS / WATER
+        ═══════════════════════════════════════ */
+        :root {
+            --water-1: #e8f4fd;
+            --water-2: #d0eafc;
+            --water-3: #b8dcf8;
+            --blue-mid: #4a9ede;
+            --blue-main: #2563eb;
+            --blue-dark: #1e40af;
+            --teal: #0891b2;
+            --cyan: #06b6d4;
+            --bg: #f0f7ff;
+            --bg-body: linear-gradient(145deg, #e8f4fd 0%, #f0f3ff 40%, #e8f8f5 100%);
+
+            --glass: rgba(255, 255, 255, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.85);
+            --glass-hover: rgba(255, 255, 255, 0.80);
+            --glass-active: rgba(37, 99, 235, 0.10);
+
+            --surface: rgba(255, 255, 255, 0.72);
+            --surface-2: rgba(255, 255, 255, 0.55);
+
+            --text: #0f172a;
+            --text-muted: #475569;
+            --text-faint: #94a3b8;
+
+            --primary: #2563eb;
+            --secondary: #0891b2;
+            --success: #059669;
+            --warning: #d97706;
+            --danger: #dc2626;
+
+            --sidebar-w: 260px;
+            --header-h: 66px;
+            --r-sm: 10px;
+            --r-md: 16px;
+            --r-lg: 22px;
+            --r-xl: 30px;
+            --dur: 0.22s;
+            --ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+            --shadow-glass: 0 8px 32px rgba(37, 99, 235, 0.10), 0 2px 8px rgba(0, 0, 0, 0.05);
+            --shadow-card: 0 4px 20px rgba(37, 99, 235, 0.08), 0 1px 4px rgba(0, 0, 0, 0.04);
+            --shadow-btn: 0 2px 10px rgba(37, 99, 235, 0.25);
+        }
+
+        /* ═══════════════════════════════════════
+           BASE
+        ═══════════════════════════════════════ */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        html {
+            scroll-behavior: smooth;
+            font-size: 15px;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg-body);
+            background-attachment: fixed;
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Animated water blobs */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse 70% 50% at 15% 5%, rgba(37, 99, 235, 0.10) 0%, transparent 65%),
+                radial-gradient(ellipse 55% 40% at 85% 85%, rgba(8, 145, 178, 0.09) 0%, transparent 60%),
+                radial-gradient(ellipse 45% 55% at 60% 30%, rgba(6, 182, 212, 0.07) 0%, transparent 65%),
+                radial-gradient(ellipse 60% 40% at 10% 75%, rgba(99, 102, 241, 0.07) 0%, transparent 65%);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(148, 163, 184, 0.15);
+            border-radius: 99px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(37, 99, 235, 0.25);
+            border-radius: 99px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(37, 99, 235, 0.45);
+        }
+
+        /* ═══════════════════════════════════════
+           LOADING SCREEN
+        ═══════════════════════════════════════ */
+        #loading-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 28px;
+            background: linear-gradient(145deg, #dbeafe 0%, #e0f2fe 50%, #cffafe 100%);
+        }
+        #loading-screen.hidden {
+            display: none;
+        }
+        .loading-logo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--blue-main);
+        }
+        .loading-logo-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--blue-main), var(--cyan));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: var(--shadow-btn);
+        }
+        .loading-bar-wrap {
+            width: 240px;
+            height: 4px;
+            background: rgba(37, 99, 235, 0.15);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .loading-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--blue-main), var(--cyan));
+            border-radius: 99px;
+            animation: loadBar 1.2s ease-in-out infinite;
+        }
+        @keyframes loadBar {
+            0% {
+                width: 0%;
+                margin-left: 0%;
+            }
+            50% {
+                width: 70%;
+                margin-left: 10%;
+            }
+            100% {
+                width: 0%;
+                margin-left: 100%;
+            }
+        }
+        .loading-text {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        /* ═══════════════════════════════════════
+           TOAST
+        ═══════════════════════════════════════ */
+        #toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9990;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 360px;
+        }
+        .toast {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: var(--r-md);
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1.5px solid var(--glass-border);
+            box-shadow: var(--shadow-glass);
+            animation: slideIn 0.3s var(--ease);
+        }
+        .toast.removing {
+            animation: slideOut 0.3s var(--ease) forwards;
+        }
+        .toast.success {
+            border-left: 4px solid var(--success);
+        }
+        .toast.error {
+            border-left: 4px solid var(--danger);
+        }
+        .toast.warning {
+            border-left: 4px solid var(--warning);
+        }
+        .toast.info {
+            border-left: 4px solid var(--primary);
+        }
+        .toast-icon {
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .toast-msg {
+            flex: 1;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text);
+            line-height: 1.5;
+        }
+        .toast-close {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-faint);
+            font-size: 1rem;
+            padding: 0;
+            line-height: 1;
+            transition: color var(--dur);
+        }
+        .toast-close:hover {
+            color: var(--text);
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+        }
+        @keyframes slideOut {
+            to {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+        }
+
+        /* ═══════════════════════════════════════
+           LOADING OVERLAY
+        ═══════════════════════════════════════ */
+        #loading-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 8888;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            background: rgba(240, 247, 255, 0.75);
+            backdrop-filter: blur(12px);
+        }
+        #loading-overlay.active {
+            display: flex;
+        }
+        .overlay-spinner {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 4px solid rgba(37, 99, 235, 0.20);
+            border-top-color: var(--primary);
+            animation: spin 0.9s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        .overlay-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+        .overlay-sub {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        /* ═══════════════════════════════════════
+           GLASS CARD MIXIN
+        ═══════════════════════════════════════ */
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1.5px solid var(--glass-border);
+            border-radius: var(--r-lg);
+            box-shadow: var(--shadow-glass);
+        }
+
+        /* ═══════════════════════════════════════
+           HEADER
+        ═══════════════════════════════════════ */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            height: var(--header-h);
+            background: rgba(255, 255, 255, 0.80);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-bottom: 1.5px solid rgba(255, 255, 255, 0.90);
+            box-shadow: 0 2px 16px rgba(37, 99, 235, 0.08);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 0 20px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: inherit;
+        }
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--blue-main), var(--cyan));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: var(--shadow-btn);
+            flex-shrink: 0;
+        }
+        .logo-text {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--blue-main), var(--teal));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            white-space: nowrap;
+        }
+        .header-tagline {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            display: none;
+        }
+        @media (min-width: 768px) {
+            .header-tagline {
+                display: inline;
+            }
+        }
+
+        .health-badge {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 14px;
+            border-radius: var(--r-full);
+            background: var(--surface);
+            border: 1.5px solid var(--glass-border);
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+        .health-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-faint);
+            flex-shrink: 0;
+            transition: background var(--dur);
+        }
+        .health-dot.ok {
+            background: var(--success);
+            box-shadow: 0 0 8px rgba(5, 150, 105, 0.5);
+            animation: pulse-ok 2s infinite;
+        }
+        .health-dot.err {
+            background: var(--danger);
+        }
+        @keyframes pulse-ok {
+            0%,
+            100% {
+                box-shadow: 0 0 8px rgba(5, 150, 105, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 16px rgba(5, 150, 105, 0.7);
+            }
+        }
+
+        /* sidebar toggle btn in header (mobile) */
+        #sidebar-toggle {
+            display: none;
+            background: var(--surface);
+            border: 1.5px solid var(--glass-border);
+            border-radius: var(--r-sm);
+            padding: 7px 10px;
+            color: var(--text);
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: all var(--dur);
+        }
+        #sidebar-toggle:hover {
+            background: var(--glass-hover);
+        }
+        @media (max-width: 991px) {
+            #sidebar-toggle {
+                display: flex;
+                align-items: center;
+            }
+        }
+
+        /* ═══════════════════════════════════════
+           APP LAYOUT
+        ═══════════════════════════════════════ */
+        #app {
+            min-height: calc(100vh - var(--header-h));
+            position: relative;
+            z-index: 1;
+        }
+        .app-layout {
+            display: flex;
+            height: calc(100vh - var(--header-h));
+            overflow: hidden;
+        }
+
+        /* ═══════════════════════════════════════
+           TOOL SIDEBAR
+        ═══════════════════════════════════════ */
+        .tool-sidebar {
+            width: var(--sidebar-w);
+            flex-shrink: 0;
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background: rgba(255, 255, 255, 0.60);
+            backdrop-filter: blur(20px);
+            border-right: 1.5px solid rgba(255, 255, 255, 0.85);
+            padding: 16px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: transform var(--dur) var(--ease), box-shadow var(--dur);
+            z-index: 900;
+        }
+
+        /* Mobile: sidebar slides in as overlay */
+        @media (max-width: 991px) {
+            .tool-sidebar {
+                position: fixed;
+                top: var(--header-h);
+                left: 0;
+                bottom: 0;
+                transform: translateX(-110%);
+                box-shadow: 4px 0 32px rgba(37, 99, 235, 0.12);
+                z-index: 1040;
+            }
+            .tool-sidebar.open {
+                transform: translateX(0);
+            }
+            .sidebar-backdrop {
+                display: none;
+                position: fixed;
+                inset: 0;
+                z-index: 1039;
+                background: rgba(15, 23, 42, 0.25);
+                backdrop-filter: blur(2px);
+            }
+            .sidebar-backdrop.open {
+                display: block;
+            }
+        }
+
+        .sidebar-section-label {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.10em;
+            text-transform: uppercase;
+            color: var(--text-faint);
+            padding: 8px 10px 4px;
+        }
+
+        .tool-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 10px 12px;
+            border: none;
+            border-radius: var(--r-sm);
+            background: transparent;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.86rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            transition: all var(--dur) var(--ease);
+            position: relative;
+        }
+        .tool-btn:hover {
+            background: rgba(37, 99, 235, 0.08);
+            color: var(--primary);
+            transform: translateX(3px);
+        }
+        .tool-btn.active {
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.15), rgba(8, 145, 178, 0.10));
+            color: var(--primary);
+            font-weight: 600;
+            border-left: 3px solid var(--primary);
+        }
+        .tool-btn-icon {
+            font-size: 1.1rem;
+            flex-shrink: 0;
+            width: 22px;
+            text-align: center;
+        }
+        .tool-btn-label {
+            flex: 1;
+        }
+        .sidebar-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(37, 99, 235, 0.15), transparent);
+            margin: 6px 8px;
+        }
+
+        /* ═══════════════════════════════════════
+           WORKSPACE
+        ═══════════════════════════════════════ */
+        .workspace {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 0;
+        }
+        @media (max-width: 575px) {
+            .workspace {
+                padding: 14px;
+            }
+        }
+
+        /* ═══════════════════════════════════════
+           UPLOAD ZONE
+        ═══════════════════════════════════════ */
+        .upload-zone {
+            position: relative;
+            border-radius: var(--r-xl);
+            border: 2.5px dashed rgba(37, 99, 235, 0.30);
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.75), rgba(219, 234, 254, 0.50));
+            backdrop-filter: blur(16px);
+            padding: 36px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all var(--dur) var(--ease);
+            box-shadow: var(--shadow-card);
+        }
+        .upload-zone:hover,
+        .upload-zone.drag-over {
+            border-color: var(--primary);
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.90), rgba(219, 234, 254, 0.70));
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.10), var(--shadow-glass);
+            transform: translateY(-2px);
+        }
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            display: block;
+        }
+        .upload-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+        .upload-sub {
+            font-size: 0.825rem;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+        .upload-formats {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+        }
+        .fmt-badge {
+            padding: 3px 10px;
+            border-radius: var(--r-full);
+            font-size: 0.72rem;
+            font-weight: 600;
+            background: rgba(37, 99, 235, 0.10);
+            color: var(--primary);
+            border: 1px solid rgba(37, 99, 235, 0.20);
+        }
+
+        /* ═══════════════════════════════════════
+           FILE LIST
+        ═══════════════════════════════════════ */
+        #file-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: var(--r-md);
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            border: 1.5px solid var(--glass-border);
+            box-shadow: var(--shadow-card);
+            transition: all var(--dur);
+        }
+        .file-item:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-glass);
+        }
+        .file-item.multi-selected {
+            border-color: var(--primary);
+            background: rgba(37, 99, 235, 0.07);
+        }
+        .file-thumb {
+            width: 42px;
+            height: 54px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1.5px solid rgba(37, 99, 235, 0.15);
+            flex-shrink: 0;
+            background: rgba(37, 99, 235, 0.05);
+        }
+        .file-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .file-name {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .file-meta {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .file-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+
+        /* ═══════════════════════════════════════
+           TOOL PANEL
+        ═══════════════════════════════════════ */
+        #tool-panel {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1.5px solid var(--glass-border);
+            border-radius: var(--r-lg);
+            padding: 20px;
+            box-shadow: var(--shadow-card);
+        }
+        #tool-panel:empty {
+            display: none;
+        }
+        .tool-panel-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1.5px solid rgba(37, 99, 235, 0.10);
+        }
+        .tool-panel-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, var(--blue-main), var(--cyan));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        .tool-panel-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .tool-panel-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* ═══════════════════════════════════════
+           RESULT PANEL
+        ═══════════════════════════════════════ */
+        #result-panel {
+            border-radius: var(--r-lg);
+            overflow: hidden;
+        }
+        #result-panel:empty {
+            display: none;
+        }
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 20px;
+            background: linear-gradient(135deg, rgba(5, 150, 105, 0.12), rgba(6, 182, 212, 0.08));
+            border: 1.5px solid rgba(5, 150, 105, 0.20);
+            border-radius: var(--r-lg) var(--r-lg) 0 0;
+        }
+        .result-success-badge {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, var(--success), #34d399);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        .result-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .result-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .result-body {
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            border: 1.5px solid rgba(5, 150, 105, 0.15);
+            border-top: none;
+            border-radius: 0 0 var(--r-lg) var(--r-lg);
+            padding: 16px 20px;
+        }
+        .result-file-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .result-file {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: var(--r-sm);
+            background: rgba(255, 255, 255, 0.70);
+            border: 1.5px solid rgba(37, 99, 235, 0.10);
+        }
+        .result-file-icon {
+            font-size: 1.4rem;
+            flex-shrink: 0;
+        }
+        .result-file-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .result-file-name {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .result-file-size {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        .result-file-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .result-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* ═══════════════════════════════════════
+           BUTTONS
+        ═══════════════════════════════════════ */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 18px;
+            border-radius: var(--r-sm);
+            font-size: 0.875rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all var(--dur) var(--ease);
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--teal));
+            color: #fff;
+            box-shadow: var(--shadow-btn);
+        }
+        .btn-primary:hover {
+            opacity: 0.88;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+        }
+
+        .btn-secondary {
+            background: rgba(37, 99, 235, 0.10);
+            color: var(--primary);
+            border: 1.5px solid rgba(37, 99, 235, 0.20);
+        }
+        .btn-secondary:hover {
+            background: rgba(37, 99, 235, 0.17);
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #34d399);
+            color: #fff;
+            box-shadow: 0 2px 10px rgba(5, 150, 105, 0.30);
+        }
+        .btn-success:hover {
+            opacity: 0.88;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #f87171);
+            color: #fff;
+        }
+        .btn-danger:hover {
+            opacity: 0.88;
+            transform: translateY(-1px);
+        }
+
+        .btn-sm {
+            padding: 5px 12px;
+            font-size: 0.80rem;
+        }
+        .btn-full {
+            width: 100%;
+            justify-content: center;
+        }
+
+        /* ═══════════════════════════════════════
+           FORM ELEMENTS
+        ═══════════════════════════════════════ */
+        .form-label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            display: block;
+        }
+        .form-input,
+        .form-select {
+            width: 100%;
+            padding: 9px 13px;
+            border-radius: var(--r-sm);
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(37, 99, 235, 0.20);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.875rem;
+            transition: all var(--dur);
+            outline: none;
+        }
+        .form-input:focus,
+        .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+            background: rgba(255, 255, 255, 0.90);
+        }
+        .form-group {
+            margin-bottom: 14px;
+        }
+        .form-row {
+            display: flex;
+            gap: 12px;
+        }
+        .form-row .form-group {
+            flex: 1;
+        }
+        @media (max-width: 480px) {
+            .form-row {
+                flex-direction: column;
+            }
+        }
+        .form-color {
+            width: 44px;
+            height: 40px;
+            padding: 3px;
+            border-radius: var(--r-sm);
+            border: 1.5px solid rgba(37, 99, 235, 0.20);
+            cursor: pointer;
+            background: transparent;
+        }
+        .color-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* ═══════════════════════════════════════
+           PREVIEW SIDEBAR
+        ═══════════════════════════════════════ */
+        .preview-sidebar {
+            width: 300px;
+            flex-shrink: 0;
+            height: 100%;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: rgba(255, 255, 255, 0.58);
+            backdrop-filter: blur(20px);
+            border-left: 1.5px solid rgba(255, 255, 255, 0.85);
+        }
+        @media (max-width: 1199px) {
+            .preview-sidebar {
+                display: none;
+            }
+        }
+
+        .preview-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 16px;
+            border-bottom: 1.5px solid rgba(37, 99, 235, 0.10);
+            background: rgba(255, 255, 255, 0.50);
+        }
+        .preview-title {
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--text);
+            flex: 1;
+        }
+        .preview-content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 14px;
+        }
+        .preview-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            color: var(--text-faint);
+            gap: 12px;
+            padding: 30px;
+        }
+        .preview-empty-icon {
+            font-size: 3rem;
+            opacity: 0.4;
+        }
+        .preview-empty-text {
+            font-size: 0.875rem;
+            line-height: 1.6;
+        }
+        .preview-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 12px;
+            border-top: 1.5px solid rgba(37, 99, 235, 0.10);
+            background: rgba(255, 255, 255, 0.50);
+        }
+        .preview-controls.hidden {
+            display: none;
+        }
+        .preview-nav {
+            width: 36px;
+            height: 36px;
+            border: 1.5px solid rgba(37, 99, 235, 0.20);
+            border-radius: var(--r-sm);
+            background: rgba(255, 255, 255, 0.70);
+            color: var(--primary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--dur);
+        }
+        .preview-nav:hover:not(:disabled) {
+            background: rgba(37, 99, 235, 0.12);
+            transform: scale(1.05);
+        }
+        .preview-nav:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+        .preview-page-info {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            min-width: 60px;
+            text-align: center;
+        }
+        #preview-canvas {
+            width: 100%;
+            border-radius: var(--r-sm);
+            box-shadow: var(--shadow-card);
+        }
+        .thumb-strip {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .thumb-item {
+            border-radius: var(--r-sm);
+            overflow: hidden;
+            border: 2px solid transparent;
+            transition: border-color var(--dur);
+            background: rgba(37, 99, 235, 0.05);
+            cursor: pointer;
+        }
+        .thumb-item.active {
+            border-color: var(--primary);
+        }
+        .thumb-item:hover {
+            border-color: rgba(37, 99, 235, 0.40);
+        }
+        .thumb-item img {
+            width: 100%;
+            display: block;
+        }
+        .thumb-label {
+            font-size: 0.68rem;
+            color: var(--text-faint);
+            text-align: center;
+            padding: 3px 0;
+        }
+
+        /* ═══════════════════════════════════════
+           MISC COMPONENTS
+        ═══════════════════════════════════════ */
+        .meta-table {
+            width: 100%;
+            font-size: 0.80rem;
+            border-collapse: collapse;
+        }
+        .meta-table tr {
+            border-bottom: 1px solid rgba(37, 99, 235, 0.08);
+        }
+        .meta-table tr:last-child {
+            border-bottom: none;
+        }
+        .meta-table td {
+            padding: 8px 6px;
+        }
+        .meta-table td:first-child {
+            color: var(--text-muted);
+            width: 45%;
+            font-weight: 600;
+        }
+        .meta-table td:last-child {
+            color: var(--text);
+            word-break: break-all;
+        }
+
+        .badge {
+            font-size: 0.70rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: var(--r-full);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .badge-primary {
+            background: rgba(37, 99, 235, 0.12);
+            color: var(--primary);
+        }
+        .badge-success {
+            background: rgba(5, 150, 105, 0.12);
+            color: var(--success);
+        }
+
+        .divider {
+            height: 1px;
+            background: rgba(37, 99, 235, 0.10);
+            margin: 14px 0;
+        }
+
+        .text-muted {
+            color: var(--text-muted) !important;
+            font-size: 0.825rem;
+        }
+        .text-success {
+            color: var(--success);
+        }
+        .text-danger {
+            color: var(--danger);
+        }
+        .hidden {
+            display: none !important;
+        }
+        .mt-2 {
+            margin-top: 8px;
+        }
+        .mt-4 {
+            margin-top: 16px;
+        }
+        .section-empty {
+            text-align: center;
+            padding: 32px 16px;
+            color: var(--text-faint);
+            font-size: 0.875rem;
+        }
+        .section-empty-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            opacity: .4;
+        }
+
+        /* ═══════════════════════════════════════
+           ANGLE BUTTONS
+        ═══════════════════════════════════════ */
+        .angle-btn-group {
+            display: flex;
+            gap: 8px;
+        }
+        .angle-btn {
+            flex: 1;
+            padding: 8px 10px;
+            border-radius: var(--r-sm);
+            border: 1.5px solid rgba(37, 99, 235, 0.20);
+            background: rgba(255, 255, 255, 0.70);
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            transition: all var(--dur);
+        }
+        .angle-btn.selected,
+        .angle-btn:hover {
+            background: rgba(37, 99, 235, 0.12);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        /* ═══════════════════════════════════════
+           MOBILE PAGE CONTENT
+        ═══════════════════════════════════════ */
+        @media (max-width: 575px) {
+            :root {
+                --header-h: 58px;
+            }
+            .form-input,
+            .form-select {
+                font-size: 16px;
+            }
+            /* prevent iOS zoom */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LOADING SCREEN -->
+    <div id="loading-screen">
+        <div class="loading-logo">
+            <div class="loading-logo-icon">📄</div>
+            <span>PDF<span style="color:#0891b2">Forge</span></span>
+        </div>
+        <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+        <div class="loading-text">Initialising platform…</div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container" aria-live="polite"></div>
+
+    <!-- LOADING OVERLAY -->
+    <div id="loading-overlay" role="status" aria-label="Processing">
+        <div class="overlay-spinner"></div>
+        <div class="overlay-text" id="overlay-text">Processing…</div>
+        <div class="overlay-sub" id="overlay-sub">Please wait</div>
+    </div>
+
+    <!-- SIDEBAR BACKDROP (mobile) -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="closeSidebar()"></div>
+
+    <!-- MAIN APP -->
+    <div id="app" class="hidden">
+
+        <!-- Header -->
+        <header class="app-header">
+            <button id="sidebar-toggle" aria-label="Toggle sidebar" onclick="toggleSidebar()">
+                <i class="bi bi-list"></i>
+            </button>
+            <a href="/" class="logo" id="logo-link">
+                <div class="logo-icon">📄</div>
+                <div class="logo-text">PDFForge</div>
+            </a>
+            <span class="header-tagline">Professional PDF Toolkit</span>
+            <div style="flex:1"></div>
+            <div class="health-badge" id="health-badge">
+                <div class="health-dot" id="health-dot"></div>
+                <span id="health-text">Connecting…</span>
+            </div>
+        </header>
+
+        <!-- Layout -->
+        <div class="app-layout">
+
+            <!-- Tool Sidebar -->
+            <aside class="tool-sidebar" id="tool-sidebar">
+                <!-- Populated by JS -->
+            </aside>
+
+            <!-- Workspace -->
+            <main class="workspace" id="workspace">
+
+                <!-- Upload Zone -->
+                <div class="upload-zone" id="upload-zone" role="button" tabindex="0"
+                aria-label="Drop files here or click to upload">
+                <span class="upload-icon">🗂️</span>
+                <div class="upload-title">Drop files here or click to upload</div>
+                <div class="upload-sub">PDF, Word, Excel, PowerPoint &amp; images · Up to 50 MB · Max 20 files</div>
+                <div class="upload-formats">
+                    <span class="fmt-badge">PDF</span><span class="fmt-badge">JPG</span>
+                    <span class="fmt-badge">PNG</span><span class="fmt-badge">DOCX</span>
+                    <span class="fmt-badge">XLSX</span><span class="fmt-badge">PPTX</span>
+                    <span class="fmt-badge">WEBP</span>
+                </div>
+                <input type="file" id="file-input" multiple
+                accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
+                style="position:absolute;inset:0;opacity:0;cursor:pointer" />
+            </div>
+
+            <!-- File List -->
+            <div id="file-list"></div>
+
+            <!-- Tool Panel -->
+            <div id="tool-panel"></div>
+
+            <!-- Result Panel -->
+            <div id="result-panel"></div>
+
+        </main>
+
+        <!-- Preview Sidebar -->
+        <aside class="preview-sidebar" id="preview-sidebar">
+            <div class="preview-header">
+                <i class="bi bi-eye" style="color:var(--primary)"></i>
+                <span class="preview-title">Preview</span>
+                <button class="btn btn-sm btn-secondary" id="preview-clear-btn"
+                onclick="Preview.clear()" style="display:none">✕</button>
+            </div>
+            <div class="preview-content" id="preview-content">
+                <div class="preview-empty">
+                    <div class="preview-empty-icon">👁️</div>
+                    <div class="preview-empty-text">Select a PDF file<br>to preview it here</div>
+                </div>
+            </div>
+            <div class="preview-controls hidden" id="preview-controls">
+                <button class="preview-nav" id="prev-page-btn" onclick="Preview.prevPage()" disabled>‹</button>
+                <span class="preview-page-info" id="page-info">– / –</span>
+                <button class="preview-nav" id="next-page-btn" onclick="Preview.nextPage()">›</button>
+            </div>
+        </aside>
+
+    </div><!-- end .app-layout -->
+</div><!-- end #app -->
+
+<!-- Bootstrap 5 JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+</script>
+
+<script>
+    "use strict";
+
+    // PDF.js
+    if (typeof pdfjsLib !== 'undefined') {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // ─── API Base URL ──────────────────────────────────────────
+    const API_BASE = "https://pdfforge-7s5z.onrender.com";
+
+    // ─── Sidebar toggle (mobile) ─────────────────────────────────
+    function toggleSidebar() {
+        const sb = document.getElementById('tool-sidebar');
+        const bd = document.getElementById('sidebar-backdrop');
+        sb.classList.toggle('open');
+        bd.classList.toggle('open');
+    }
+
+    function closeSidebar() {
+        document.getElementById('tool-sidebar').classList.remove('open');
+        document.getElementById('sidebar-backdrop').classList.remove('open');
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // TOOLS REGISTRY
+    // ─────────────────────────────────────────────────────────────
+    const TOOLS = [
+        // Organize
+        { id: 'merge', category: 'organize', label: 'Merge PDFs', icon: '⊕', desc: 'Combine multiple PDFs into one document' },
+        { id: 'split', category: 'organize', label: 'Split PDF', icon: '✂️', desc: 'Divide a PDF into multiple parts' },
+        { id: 'extract', category: 'organize', label: 'Extract Pages', icon: '📤', desc: 'Pull specific pages into a new PDF' },
+        { id: 'separate', category: 'organize', label: 'Separate All', icon: '📋', desc: 'Split every page into individual PDFs' },
+        { id: 'delete', category: 'organize', label: 'Delete Pages', icon: '🗑️', desc: 'Remove unwanted pages from PDF' },
+        { id: 'reorder', category: 'organize', label: 'Reorder Pages', icon: '↕️', desc: 'Change the page order of a PDF' },
+        // Convert
+        { id: 'pdf-to-images', category: 'convert', label: 'PDF → Images', icon: '🖼️', desc: 'Export pages as PNG or JPG images' },
+        { id: 'image-to-pdf', category: 'convert', label: 'Images → PDF', icon: '📥', desc: 'Combine images into a single PDF' },
+        { id: 'pdf-to-word', category: 'convert', label: 'PDF → Word', icon: '📝', desc: 'Convert PDF to an editable Word document' },
+        { id: 'pdf-to-excel', category: 'convert', label: 'PDF → Excel', icon: '📊', desc: 'Extract tables from PDF into Excel' },
+        { id: 'pdf-to-pptx', category: 'convert', label: 'PDF → PowerPoint', icon: '📑', desc: 'Convert PDF pages to a PowerPoint file' },
+        { id: 'word-to-pdf', category: 'convert', label: 'Word → PDF', icon: '🖨️', desc: 'Convert a Word document to PDF' },
+        { id: 'excel-to-pdf', category: 'convert', label: 'Excel → PDF', icon: '📈', desc: 'Convert an Excel workbook to PDF' },
+        { id: 'pptx-to-pdf', category: 'convert', label: 'PowerPoint → PDF', icon: '🎞️', desc: 'Convert a PowerPoint presentation to PDF' },
+    ];
+
+    const CATEGORIES = [
+        { id: 'organize', label: 'Organize' },
+        { id: 'convert', label: 'Convert' },
+    ];
+
+    // ─────────────────────────────────────────────────────────────
+    // STATE
+    // ─────────────────────────────────────────────────────────────
+    const State = {
+        files: [],
+        activeTool: null,
+        previewFileId: null,
+        multiSelected: [],
+    };
+
+    // ─────────────────────────────────────────────────────────────
+    // API CLIENT
+    // ─────────────────────────────────────────────────────────────
+    const API = {
+        async post(endpoint, formData) {
+            const resp = await fetch(`${API_BASE}${endpoint}`, { method: 'POST', body: formData });
+            const data = await resp.json().catch(() => ({ detail: 'Non-JSON response' }));
+            if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+            return data;
+        },
+        async get(endpoint) {
+            const resp = await fetch(`${API_BASE}${endpoint}`);
+            const data = await resp.json().catch(() => ({ detail: 'Non-JSON response' }));
+            if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+            return data;
+        },
+        previewUrl(id, name) {
+            return `${API_BASE}/api/preview/${id}${name ? '/' + encodeURIComponent(name) : ''}`;
+        },
+        thumbUrl(id, pg = 0, z = 0.4) {
+            return `${API_BASE}/api/thumbnail/${id}?page=${pg}&zoom=${z}`;
+        },
+        downloadUrl(id, name) {
+            return `${API_BASE}/api/download/${id}${name ? `?filename=${encodeURIComponent(name)}` : ''}`;
+        },
+    };
+
+    // ─────────────────────────────────────────────────────────────
+    // TOAST
+    // ─────────────────────────────────────────────────────────────
+    const Toast = {
+        icons: { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' },
+        show(msg, type = 'info', dur = 4500) {
+            const c = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `toast ${type}`;
+            el.innerHTML = `<span class="toast-icon">${this.icons[type] || '💬'}</span>
+          <span class="toast-msg">${msg}</span>
+          <button class="toast-close" onclick="this.parentElement.remove()">✕</button>`;
+            c.appendChild(el);
+            setTimeout(() => {
+                el.classList.add('removing');
+                setTimeout(() => el.remove(), 300);
+            }, dur);
+        },
+        success(m) { this.show(m, 'success'); },
+        error(m) { this.show(m, 'error', 6000); },
+        warning(m) { this.show(m, 'warning'); },
+        info(m) { this.show(m, 'info'); },
+    };
+
+    // ─────────────────────────────────────────────────────────────
+    // LOADER
+    // ─────────────────────────────────────────────────────────────
+    const Loader = {
+        show(msg = 'Processing…', sub = 'Please wait') {
+            document.getElementById('overlay-text').textContent = msg;
+            document.getElementById('overlay-sub').textContent = sub;
+            document.getElementById('loading-overlay').classList.add('active');
+        },
+        hide() {
+            document.getElementById('loading-overlay').classList.remove('active');
+        },
+    };
+
+    // ─────────────────────────────────────────────────────────────
+    // HELPERS
+    // ─────────────────────────────────────────────────────────────
+    function fmtBytes(b) {
+        if (!b) return '0 B';
+        const k = 1024,
+            s = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(b) / Math.log(k));
+        return (b / Math.pow(k, i)).toFixed(i ? 1 : 0) + ' ' + s[i];
+    }
+
+    function esc(s) {
+        if (s === null || s === undefined) return '';
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // SIDEBAR BUILDER
+    // ─────────────────────────────────────────────────────────────
+    function buildSidebar() {
+        const sidebar = document.getElementById('tool-sidebar');
+        let html = '';
+        for (const cat of CATEGORIES) {
+            const tools = TOOLS.filter(t => t.category === cat.id);
+            html += `<div class="sidebar-section-label">${cat.label}</div>`;
+            for (const t of tools) {
+                html += `<button class="tool-btn" id="tool-${t.id}"
+          onclick="ToolPanel.activate('${t.id}')" title="${esc(t.desc)}">
+          <span class="tool-btn-icon">${t.icon}</span>
+          <span class="tool-btn-label">${esc(t.label)}</span>
+        </button>`;
+            }
+            html += '<div class="sidebar-divider"></div>';
+        }
+        sidebar.innerHTML = html;
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // FILE MANAGER
+    // ─────────────────────────────────────────────────────────────
+    const FileManager = {
+        async uploadFiles(fileList) {
+            if (!fileList || !fileList.length) return;
+            const files = Array.from(fileList);
+            Loader.show(`Uploading ${files.length} file${files.length > 1 ? 's' : ''}…`);
+            try {
+                const fd = new FormData();
+                files.forEach(f => fd.append('files', f));
+                const results = await API.post('/api/upload', fd);
+                results.forEach(r => {
+                    if (!State.files.find(f => f.file_id === r.file_id)) State.files.push(r);
+                });
+                this.renderFileList();
+                Toast.success(`${results.length} file${results.length > 1 ? 's' : ''} uploaded!`);
+            } catch (e) {
+                Toast.error('Upload failed: ' + e.message);
+            } finally {
+                Loader.hide();
+            }
+        },
+
+        removeFile(fileId) {
+            State.files = State.files.filter(f => f.file_id !== fileId);
+            State.multiSelected = State.multiSelected.filter(id => id !== fileId);
+            this.renderFileList();
+        },
+
+        toggleSelect(fileId) {
+            const idx = State.multiSelected.indexOf(fileId);
+            if (idx === -1) State.multiSelected.push(fileId);
+            else State.multiSelected.splice(idx, 1);
+            this.renderFileList();
+        },
+
+        renderFileList() {
+            const container = document.getElementById('file-list');
+            if (!State.files.length) { container.innerHTML = ''; return; }
+            let html = '';
+            for (const f of State.files) {
+                const sel = State.multiSelected.includes(f.file_id);
+                const isPdf = (f.content_type || '').includes('pdf') || /\.pdf$/i.test(f.filename);
+                const selBtn = `<button class="btn btn-sm ${sel ? 'btn-primary' : 'btn-secondary'}"
+            onclick="FileManager.toggleSelect('${f.file_id}')">
+            ${sel ? '✔ Selected' : '+ Select'}
+          </button>`;
+                html += `<div class="file-item ${sel ? 'multi-selected' : ''}">
+            ${isPdf
+              ? `<img class="file-thumb" src="${API.thumbUrl(f.file_id)}" alt="thumb"
+                   onerror="this.style.display='none'">`
+              : `<div class="file-thumb" style="display:flex;align-items:center;justify-content:center;font-size:1.8rem">${Results._fileIcon(f.filename)}</div>`
+            }
+            <div class="file-info">
+              <div class="file-name" title="${esc(f.filename)}">${esc(f.filename)}</div>
+              <div class="file-meta">
+                ${fmtBytes(f.size)} ${f.page_count ? '· ' + f.page_count + ' pages' : ''}
+              </div>
+            </div>
+            <div class="file-actions">
+              ${isPdf ? `<button class="btn btn-sm btn-secondary"
+                onclick="Preview.loadFile('${f.file_id}',${f.page_count || 1},'${f.filename.replace(/'/g, "\\'")}')"
+              >👁 Preview</button>` : ''}
+              ${selBtn}
+              <button class="btn btn-sm btn-danger" onclick="FileManager.removeFile('${f.file_id}')">🗑</button>
+            </div>
+          </div>`;
+            }
+            container.innerHTML = html;
+        },
+    };
+
+    // ─────────────────────────────────────────────────────────────
+    // TOOL PANEL
+    // ─────────────────────────────────────────────────────────────
+    const ToolPanel = {
+        activate(toolId) {
+            State.activeTool = toolId;
+            // Highlight sidebar btn
+            document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+            const btn = document.getElementById('tool-' + toolId);
+            if (btn) btn.classList.add('active');
+
+            const tool = TOOLS.find(t => t.id === toolId);
+            const panel = document.getElementById('tool-panel');
+            const body = this._buildBody(toolId);
+
+            panel.innerHTML = `
+          <div class="tool-panel-header">
+            <div class="tool-panel-icon">${tool ? tool.icon : '🔧'}</div>
+            <div>
+              <div class="tool-panel-title">${tool ? esc(tool.label) : toolId}</div>
+              <div class="tool-panel-desc">${tool ? esc(tool.desc) : ''}</div>
+            </div>
+          </div>
+          ${body}`;
+
+            this._bindEvents(toolId);
+            document.getElementById('result-panel').innerHTML = '';
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            // Auto-close sidebar on mobile
+            closeSidebar();
+        },
+
+        _buildBody(toolId) {
+            switch (toolId) {
+
+                case 'merge':
+                    return `
+                <div class="text-muted mb-3">Select 2 or more PDF files from your uploads using the <strong>+ Select</strong> button, then merge them.</div>
+                <div class="form-group">
+                  <label class="form-label">Selected Files</label>
+                  <div id="merge-selected-list" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px">
+                    ${State.multiSelected.length ? State.multiSelected.length + ' file(s) selected' : 'No files selected yet'}
+                  </div>
+                </div>
+                <button class="btn btn-primary btn-full" onclick="ToolPanel.run('merge')">⊕ Merge PDFs</button>`;
+
+                case 'split':
+                    return `
+                <div class="form-group">
+                  <label class="form-label">Split Mode</label>
+                  <select class="form-select" id="split-mode" onchange="ToolPanel._splitModeChange()">
+                    <option value="range">By page range</option>
+                    <option value="every">Every N pages</option>
+                    <option value="size">By file size (MB)</option>
+                  </select>
+                </div>
+                <div class="form-group" id="split-range-group">
+                  <label class="form-label">Page Ranges <span style="font-weight:400;color:var(--text-faint)">(e.g. 1-3,5,7-9)</span></label>
+                  <input type="text" class="form-input" id="split-ranges" placeholder="1-3, 5, 7-9">
+                </div>
+                <div class="form-group hidden" id="split-every-group">
+                  <label class="form-label">Pages per chunk</label>
+                  <input type="number" class="form-input" id="split-every-n" value="1" min="1">
+                </div>
+                <div class="form-group hidden" id="split-size-group">
+                  <label class="form-label">Max size per chunk (MB)</label>
+                  <input type="number" class="form-input" id="split-size-mb" value="5" min="0.1" step="0.1">
+                </div>
+                <button class="btn btn-primary btn-full mt-4" onclick="ToolPanel.run('split')">✂️ Split PDF</button>`;
+
+                case 'extract':
+                    return `
+                <div class="form-group">
+                  <label class="form-label">Pages to extract <span style="font-weight:400;color:var(--text-faint)">(e.g. 1-3,5)</span></label>
+                  <input type="text" class="form-input" id="extract-pages" placeholder="1-3, 5, 8">
+                </div>
+                <button class="btn btn-primary btn-full mt-4" onclick="ToolPanel.run('extract')">📤 Extract Pages</button>`;
+
+                case 'separate':
+                    return `
+                <div class="text-muted mb-3">Split every page of the PDF into a separate file. All files will be bundled as a ZIP download.</div>
+                <button class="btn btn-primary btn-full" onclick="ToolPanel.run('separate')">📋 Separate All Pages</button>`;
+
+                case 'delete':
+                    return `
+                <div class="form-group">
+                  <label class="form-label">Pages to delete <span style="font-weight:400;color:var(--text-faint)">(e.g. 1,3,5-8)</span></label>
+                  <input type="text" class="form-input" id="delete-pages" placeholder="1, 3, 5-8">
+                </div>
+                <button class="btn btn-danger btn-full mt-4" onclick="ToolPanel.run('delete')">🗑️ Delete Pages</button>`;
+
+                case 'reorder':
+                    return `
+                <div class="form-group">
+                  <label class="form-label">New page order <span style="font-weight:400;color:var(--text-faint)">(e.g. 3,1,2,4)</span></label>
+                  <input type="text" class="form-input" id="reorder-order" placeholder="3, 1, 2, 4">
+                </div>
+                <button class="btn btn-primary btn-full mt-4" onclick="ToolPanel.run('reorder')">↕️ Reorder Pages</button>`;
+
+                case 'pdf-to-images':
+                    return `
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Format</label>
+                    <select class="form-select" id="img-fmt">
+                      <option value="png">PNG (lossless)</option>
+                      <option value="jpg">JPG (smaller)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">DPI</label>
+                    <select class="form-select" id="img-dpi">
+                      <option value="72">72 DPI – screen</option>
+                      <option value="96">96 DPI – web</option>
+                      <option value="150" selected>150 DPI – standard</option>
+                      <option value="300">300 DPI – print</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Pages <span style="font-weight:400;color:var(--text-faint)">(blank = all)</span></label>
+                  <input type="text" class="form-input" id="img-pages" placeholder="all or 1,3,5-8">
+                </div>
+                <button class="btn btn-primary btn-full mt-4" onclick="ToolPanel.run('pdf-to-images')">🖼️ Export Images</button>`;
+
+                case 'image-to-pdf':
+                    return `
+                <div class="text-muted mb-3">Upload image files (JPG, PNG, WEBP, BMP) using the drop zone above. Each image becomes one page.</div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Page Size</label>
+                    <select class="form-select" id="i2p-size">
+                      <option value="a4">A4</option><option value="letter">Letter</option>
+                      <option value="a3">A3</option><option value="a5">A5</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Orientation</label>
+                    <select class="form-select" id="i2p-orient">
+                      <option value="auto">Auto-detect</option>
+                      <option value="portrait">Portrait</option>
+                      <option value="landscape">Landscape</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Fit Mode</label>
+                    <select class="form-select" id="i2p-fit">
+                      <option value="fit">Fit (preserve ratio)</option>
+                      <option value="fill">Fill (stretch)</option>
+                      <option value="original">Original size</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Margin (pt)</label>
+                    <input type="number" class="form-input" id="i2p-margin" value="36" min="0" max="144">
+                  </div>
+                </div>
+                <button class="btn btn-primary btn-full mt-4" onclick="ToolPanel.run('image-to-pdf')">📥 Convert to PDF</button>`;
+
+                case 'pdf-to-word':
+                    return `
+                <div class="text-muted mb-3">Converts your PDF to an editable Word (.docx) document using Spire.PDF. Upload a PDF above, then click Convert.</div>
+                <button class="btn btn-primary btn-full" onclick="ToolPanel.run('pdf-to-word')">📝 Convert to Word</button>`;
+
+                case 'pdf-to-excel':
+                    return `
+                <div class="text-muted mb-3">Extracts tables and data from your PDF into an Excel (.xlsx) workbook using Spire.PDF.</div>
+                <button class="btn btn-primary btn-full" onclick="ToolPanel.run('pdf-to-excel')">📊 Convert to Excel</button>`;
+
+                case 'pdf-to-pptx':
+                    return `
+                <div class="text-muted mb-3">Converts each page of your PDF into a PowerPoint (.pptx) slide using Spire.PDF.</div>
+                <button class="btn btn-primary btn-full" onclick="ToolPanel.run('pdf-to-pptx')">📑 Convert to PowerPoint</button>`;
+
+                case 'word-to-pdf':
+                    return `
+                <div class="text-muted mb-3">Upload a Word file (.doc or .docx) to convert it into a PDF using Spire.Doc.</div>
+                <div class="form-group">
+                  <label class="form-label">Word File (.doc / .docx)</label>
+                  <input type="file" class="form-input" id="word-file" accept=".doc,.docx" style="padding:6px">
+                </div>
+                <button class="btn btn-primary btn-full mt-4" onclick="ToolPanel.run('word-to-pdf')">🖨️ Convert to PDF</button>`;
+
+                case 'excel-to-pdf':
+                    return `
+                <div class="text-muted mb-3">Upload an Excel workbook (.xls or .xlsx) to convert it to PDF using Spire.XLS.</div>
+                <div class="form-group">
+                  <label class="form-label">Excel File (.xls / .xlsx)</label>
+                  <input type="file" class="form-input" id="excel-file" accept=".xls,.xlsx" style="padding:6px">
+                </div>
+                <button class="btn btn-primary btn-full mt-4" onclick="ToolPanel.run('excel-to-pdf')">📈 Convert to PDF</button>`;
+
+                case 'pptx-to-pdf':
+                    return `
+                <div class="text-muted mb-3">Upload a PowerPoint presentation (.ppt or .pptx) to convert it to PDF using Spire.Presentation.</div>
+                <div class="form-group">
+                  <label class="form-label">PowerPoint File (.ppt / .pptx)</label>
+                  <input type="file" class="form-input" id="pptx-file" accept=".ppt,.pptx" style="padding:6px">
+                </div>
+                <button class="btn btn-primary btn-full mt-4" onclick="ToolPanel.run('pptx-to-pdf')">🎞️ Convert to PDF</button>`;
+
+                default:
+                    return `<div class="text-muted">Select a tool from the sidebar to get started.</div>`;
+            }
+        },
+
+        _bindEvents(toolId) {
+            // angle button helpers handled inline
+        },
+
+        _splitModeChange() {
+            const mode = document.getElementById('split-mode').value;
+            document.getElementById('split-range-group').classList.toggle('hidden', mode !== 'range');
+            document.getElementById('split-every-group').classList.toggle('hidden', mode !== 'every');
+            document.getElementById('split-size-group').classList.toggle('hidden', mode !== 'size');
+        },
+
+        async run(toolId) {
+            try {
+                // Get active PDF file_id (first or first PDF)
+                const pdfFile = State.files.find(f => (f.content_type || '').includes('pdf') || /\.pdf$/i.test(f
+                .filename));
+                const fileId = pdfFile ? pdfFile.file_id : (State.files[0] ? State.files[0].file_id : null);
+
+                const fd = new FormData();
+                let endpoint = '';
+                let loadMsg = 'Processing…';
+
+                switch (toolId) {
+                    case 'merge': {
+                        const ids = State.multiSelected.length >= 2 ? State.multiSelected : State.files.map(f => f
+                            .file_id);
+                        if (ids.length < 2) { Toast.warning('Select at least 2 PDF files to merge.'); return; }
+                        ids.forEach(id => fd.append('file_ids', id));
+                        endpoint = '/api/merge';
+                        loadMsg = 'Merging PDFs…';
+                        break;
+                    }
+                    case 'split': {
+                        if (!fileId) { Toast.warning('Upload a PDF first.'); return; }
+                        fd.append('file_id', fileId);
+                        const mode = document.getElementById('split-mode').value;
+                        fd.append('mode', mode);
+                        if (mode === 'range') fd.append('ranges', document.getElementById('split-ranges').value);
+                        if (mode === 'every') fd.append('every_n', document.getElementById('split-every-n').value);
+                        if (mode === 'size') fd.append('size_mb', document.getElementById('split-size-mb').value);
+                        endpoint = '/api/split';
+                        loadMsg = 'Splitting PDF…';
+                        break;
+                    }
+                    case 'extract': {
+                        if (!fileId) { Toast.warning('Upload a PDF first.'); return; }
+                        fd.append('file_id', fileId);
+                        fd.append('pages', document.getElementById('extract-pages').value);
+                        endpoint = '/api/extract';
+                        loadMsg = 'Extracting pages…';
+                        break;
+                    }
+                    case 'separate': {
+                        if (!fileId) { Toast.warning('Upload a PDF first.'); return; }
+                        fd.append('file_id', fileId);
+                        endpoint = '/api/separate';
+                        loadMsg = 'Separating pages…';
+                        break;
+                    }
+                    case 'delete': {
+                        if (!fileId) { Toast.warning('Upload a PDF first.'); return; }
+                        fd.append('file_id', fileId);
+                        fd.append('pages', document.getElementById('delete-pages').value);
+                        endpoint = '/api/delete';
+                        loadMsg = 'Deleting pages…';
+                        break;
+                    }
+                    case 'reorder': {
+                        if (!fileId) { Toast.warning('Upload a PDF first.'); return; }
+                        fd.append('file_id', fileId);
+                        fd.append('order', document.getElementById('reorder-order').value);
+                        endpoint = '/api/reorder';
+                        loadMsg = 'Reordering pages…';
+                        break;
+                    }
+                    case 'pdf-to-images': {
+                        if (!fileId) { Toast.warning('Upload a PDF first.'); return; }
+                        fd.append('file_id', fileId);
+                        fd.append('fmt', document.getElementById('img-fmt').value);
+                        fd.append('dpi', document.getElementById('img-dpi').value);
+                        const pages = document.getElementById('img-pages').value;
+                        if (pages) fd.append('pages', pages);
+                        endpoint = '/api/convert/pdf-to-images';
+                        loadMsg = 'Converting to images…';
+                        break;
+                    }
+                    case 'image-to-pdf': {
+                        return runImageToPdf();
+                    }
+                    case 'pdf-to-word': {
+                        if (!fileId) { Toast.warning('Upload a PDF first.'); return; }
+                        fd.append('file_id', fileId);
+                        endpoint = '/api/convert/pdf-to-word';
+                        loadMsg = 'Converting PDF to Word…';
+                        break;
+                    }
+                    case 'pdf-to-excel': {
+                        if (!fileId) { Toast.warning('Upload a PDF first.'); return; }
+                        fd.append('file_id', fileId);
+                        endpoint = '/api/convert/pdf-to-excel';
+                        loadMsg = 'Converting PDF to Excel…';
+                        break;
+                    }
+                    case 'pdf-to-pptx': {
+                        if (!fileId) { Toast.warning('Upload a PDF first.'); return; }
+                        fd.append('file_id', fileId);
+                        endpoint = '/api/convert/pdf-to-pptx';
+                        loadMsg = 'Converting PDF to PowerPoint…';
+                        break;
+                    }
+                    case 'word-to-pdf': {
+                        const wf = document.getElementById('word-file')?.files?.[0];
+                        if (!wf) { Toast.warning('Please select a Word file first.'); return; }
+                        Loader.show('Converting Word to PDF…');
+                        try {
+                            const wfd = new FormData();
+                            wfd.append('file', wf);
+                            const res = await API.post('/api/convert/word-to-pdf', wfd);
+                            Results.show(res, 'word-to-pdf');
+                            Toast.success('Word file converted to PDF!');
+                        } catch (e) { Toast.error('Conversion failed: ' + e.message); } finally { Loader.hide(); }
+                        return;
+                    }
+                    case 'excel-to-pdf': {
+                        const ef = document.getElementById('excel-file')?.files?.[0];
+                        if (!ef) { Toast.warning('Please select an Excel file first.'); return; }
+                        Loader.show('Converting Excel to PDF…');
+                        try {
+                            const efd = new FormData();
+                            efd.append('file', ef);
+                            const res = await API.post('/api/convert/excel-to-pdf', efd);
+                            Results.show(res, 'excel-to-pdf');
+                            Toast.success('Excel file converted to PDF!');
+                        } catch (e) { Toast.error('Conversion failed: ' + e.message); } finally { Loader.hide(); }
+                        return;
+                    }
+                    case 'pptx-to-pdf': {
+                        const pf = document.getElementById('pptx-file')?.files?.[0];
+                        if (!pf) { Toast.warning('Please select a PowerPoint file first.'); return; }
+                        Loader.show('Converting PowerPoint to PDF…');
+                        try {
+                            const pfd = new FormData();
+                            pfd.append('file', pf);
+                            const res = await API.post('/api/convert/pptx-to-pdf', pfd);
+                            Results.show(res, 'pptx-to-pdf');
+                            Toast.success('PowerPoint converted to PDF!');
+                        } catch (e) { Toast.error('Conversion failed: ' + e.message); } finally { Loader.hide(); }
+                        return;
+                    }
+                    default:
+                        Toast.error(`Tool '${toolId}' is not yet available.`);
+                        return;
+                }
+
+                Loader.show(loadMsg);
+                const result = await API.post(endpoint, fd);
+                Results.show(result, toolId);
+                Toast.success('✅ Operation completed successfully!');
+
+            } catch (e) {
+                Toast.error('Operation failed: ' + e.message);
+            } finally {
+                Loader.hide();
+            }
+        },
+    };
+
+    // ─────────────────────────────────────────────────────────────
+    // RESULTS
+    // ─────────────────────────────────────────────────────────────
+    const Results = {
+        show(data, toolId) {
+            const panel = document.getElementById('result-panel');
+            const isMultiFile = data.files && Array.isArray(data.files);
+
+            let html = `
+          <div class="result-header">
+            <div class="result-success-badge">✅</div>
+            <div>
+              <div class="result-title">
+                ${isMultiFile ? `${data.total_parts} File${data.total_parts !== 1 ? 's' : ''} Generated` : 'File Ready'}
+              </div>
+              <div class="result-subtitle">
+                ${isMultiFile ? `${data.files.length} output file${data.files.length !== 1 ? 's' : ''} created` : this._fileMeta(data)}
+              </div>
+            </div>
+          </div>
+          <div class="result-body">`;
+
+            if (isMultiFile) {
+                html += `<div class="result-file-list">`;
+                for (const f of data.files) {
+                    html += `<div class="result-file">
+                <span class="result-file-icon">${this._fileIcon(f.filename)}</span>
+                <div class="result-file-info">
+                  <div class="result-file-name">${esc(f.filename)}</div>
+                  <div class="result-file-size">${fmtBytes(f.size)} · ${f.page_count || '–'} page${f.page_count !== 1 ? 's' : ''}</div>
+                </div>
+                <div class="result-file-actions">
+                  <button class="btn btn-sm btn-secondary" onclick="Preview.loadFile('${f.file_id}',${f.page_count || 1},'${f.filename.replace(/'/g, "\\'")}')" >👁 Preview</button>
+                  <a class="btn btn-sm btn-success" href="${API.downloadUrl(f.file_id, f.filename)}" download="${f.filename}">⬇ Download</a>
+                </div>
+              </div>`;
+                }
+                html += `</div>`;
+                if (data.files.length > 1) {
+                    const allIds = data.files.map(f => f.file_id).join(',');
+                    html += `<button class="btn btn-primary btn-full" onclick="Results.downloadZip('${allIds}','pdfforge_output')">
+                📦 Download All as ZIP</button>`;
+                }
+            } else {
+                const icon = this._fileIcon(data.filename || 'result.pdf');
+                const prevable = /\.(pdf|png|jpg|jpeg|gif|webp|html)$/i.test(data.filename || 'result.pdf');
+                html += `<div class="result-file-list">
+              <div class="result-file">
+                <span class="result-file-icon">${icon}</span>
+                <div class="result-file-info">
+                  <div class="result-file-name">${esc(data.filename || 'result')}</div>
+                  <div class="result-file-size">${fmtBytes(data.size || 0)}${data.page_count ? ' · ' + data.page_count + ' pages' : ''}</div>
+                </div>
+              </div>
+            </div>`;
+
+                if (data.reduction_percent !== undefined) {
+                    html += `<div style="margin:0 0 12px;font-size:0.825rem;color:var(--success)">
+                🎉 File size reduced by ${data.reduction_percent}%
+                (${fmtBytes(data.original_size)} → ${fmtBytes(data.compressed_size)})
+              </div>`;
+                }
+
+                html += `<div class="result-actions">`;
+                if (prevable) {
+                    html +=
+                        `<button class="btn btn-secondary" onclick="Preview.loadFile('${data.file_id}',${data.page_count || 1},'${(data.filename || 'result.pdf').replace(/'/g, "\\'")}')" >👁 Preview</button>`;
+                }
+                html += `<a class="btn btn-primary" href="${API.downloadUrl(data.file_id, data.filename)}" download="${data.filename}">
+                ⬇ Download ${data.filename || 'File'}
+              </a></div>`;
+            }
+
+            html += `</div>`;
+            panel.innerHTML = html;
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            // Auto preview PDF results
+            if (!isMultiFile && data.file_id && /\.pdf$/i.test(data.filename || '')) {
+                Preview.loadFile(data.file_id, data.page_count || 1, data.filename);
+            }
+
+            // Auto download conversion results
+            const conversionTools = ['pdf-to-word', 'pdf-to-excel', 'pdf-to-pptx', 'word-to-pdf', 'excel-to-pdf',
+                'pptx-to-pdf'
+            ];
+            if (conversionTools.includes(toolId) && !isMultiFile && data.file_id) {
+                this.triggerDownload(data.file_id, data.filename);
+            }
+        },
+
+        showMetadata(meta) {
+            const panel = document.getElementById('result-panel');
+            const rows = [
+                ['Title', meta.title || '–'],
+                ['Author', meta.author || '–'],
+                ['Subject', meta.subject || '–'],
+                ['Keywords', meta.keywords || '–'],
+                ['Creator', meta.creator || '–'],
+                ['Producer', meta.producer || '–'],
+                ['Pages', meta.page_count],
+                ['File Size', fmtBytes(meta.file_size)],
+                ['Created', meta.created || '–'],
+                ['Modified', meta.modified || '–'],
+                ['Encrypted', meta.encrypted ? '🔒 Yes' : '✅ No'],
+            ];
+            panel.innerHTML = `
+            <div class="result-header">
+              <div class="result-success-badge">ℹ️</div>
+              <div><div class="result-title">PDF Metadata</div>
+              <div class="result-subtitle">${esc(meta.filename)}</div></div>
+            </div>
+            <div class="result-body">
+              <table class="meta-table">
+                ${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}
+              </table>
+              ${meta.pages && meta.pages.length ? `
+                <div class="divider"></div>
+                <div class="form-label">Page Dimensions</div>
+                <div style="max-height:200px;overflow-y:auto">
+                  <table class="meta-table">
+                    ${meta.pages.slice(0, 20).map(p => `<tr>
+                      <td>Page ${p.index + 1}</td>
+                      <td>${p.width} × ${p.height} pt${p.rotation ? ' · ' + p.rotation + '°' : ''}</td>
+                    </tr>`).join('')}
+                    ${meta.pages.length > 20 ? `<tr><td colspan="2" style="color:var(--text-faint)">…and ${meta.pages.length - 20} more pages</td></tr>` : ''}
+                  </table>
+                </div>` : ''}
+            </div>`;
+        },
+
+        _fileMeta(data) {
+            const parts = [];
+            if (data.size) parts.push(fmtBytes(data.size));
+            if (data.page_count) parts.push(data.page_count + ' pages');
+            return parts.join(' · ');
+        },
+
+        _fileIcon(filename) {
+            if (/\.pdf$/i.test(filename)) return '📄';
+            if (/\.txt$/i.test(filename)) return '📃';
+            if (/\.html$/i.test(filename)) return '🌐';
+            if (/\.zip$/i.test(filename)) return '📦';
+            if (/\.(png|jpg|jpeg|gif|webp)$/i.test(filename)) return '🖼️';
+            if (/\.docx?$/i.test(filename)) return '📝';
+            if (/\.xlsx?$/i.test(filename)) return '📊';
+            if (/\.pptx?$/i.test(filename)) return '📑';
+            return '📁';
+        },
+
+        triggerDownload(fileId, filename) {
+            const url = API.downloadUrl(fileId, filename);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename || 'download';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        },
+
+        async downloadZip(fileIds, name) {
+            Loader.show('Creating ZIP archive…');
+            try {
+                const fd = new FormData();
+                fd.append('file_ids', fileIds);
+                fd.append('zip_name', name);
+                const resp = await fetch(`${API_BASE}/api/download-zip`, { method: 'POST', body: fd });
+                if (!resp.ok) throw new Error('ZIP creation failed.');
+                const blob = await resp.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = name + '.zip';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                Toast.success('ZIP downloaded!');
+            } catch (e) {
+                Toast.error('Download failed: ' + e.message);
+            } finally {
+                Loader.hide();
+            }
+        },
+    };
+
+    // ─────────────────────────────────────────────────────────────
+    // PREVIEW
+    // ─────────────────────────────────────────────────────────────
+    const Preview = {
+        currentFileId: null,
+        currentPage: 1,
+        totalPages: 1,
+        pdfDoc: null,
+
+        async loadFile(fileId, pageCount, filename) {
+            this.currentFileId = fileId;
+            this.totalPages = pageCount || 1;
+            this.currentPage = 1;
+            State.previewFileId = fileId;
+
+            const content = document.getElementById('preview-content');
+            content.innerHTML =
+            `<div class="preview-empty"><div class="overlay-spinner" style="margin:0 auto"></div></div>`;
+
+            document.getElementById('preview-controls').classList.remove('hidden');
+            document.getElementById('preview-clear-btn').style.display = 'inline-flex';
+
+            const isPdf = /\.pdf$/i.test(filename || '') ||
+                (State.files.find(f => f.file_id === fileId) || {}).content_type?.includes('pdf');
+
+            if (isPdf && typeof pdfjsLib !== 'undefined') {
+                try {
+                    const url = API.previewUrl(fileId, filename);
+                    this.pdfDoc = await pdfjsLib.getDocument(url).promise;
+                    this.totalPages = this.pdfDoc.numPages;
+                    await this._renderPage(1, content);
+                    this._renderThumbs(content);
+                } catch (e) {
+                    content.innerHTML =
+                        `<div class="preview-empty"><div class="preview-empty-icon">⚠️</div><div class="preview-empty-text">Preview failed</div></div>`;
+                }
+            } else {
+                content.innerHTML =
+                    `<div class="preview-empty"><div class="preview-empty-icon">👁️</div><div class="preview-empty-text">Preview not available<br>for this file type</div></div>`;
+            }
+            this._updatePageInfo();
+        },
+
+        async _renderPage(pageNum, container) {
+            if (!this.pdfDoc) return;
+            try {
+                const page = await this.pdfDoc.getPage(pageNum);
+                const vp = page.getViewport({ scale: 1.5 });
+                const canvas = document.createElement('canvas');
+                canvas.width = vp.width;
+                canvas.height = vp.height;
+                canvas.id = 'preview-canvas';
+                const ctx = canvas.getContext('2d');
+                await page.render({ canvasContext: ctx, viewport: vp }).promise;
+                container.innerHTML = '';
+                container.appendChild(canvas);
+                this.currentPage = pageNum;
+                this._updatePageInfo();
+            } catch (e) { console.warn('Page render error', e); }
+        },
+
+        async _renderThumbs(container) {
+            if (!this.pdfDoc || this.totalPages <= 1) return;
+            const strip = document.createElement('div');
+            strip.className = 'thumb-strip';
+            strip.style.marginTop = '12px';
+            for (let i = 1; i <= Math.min(this.totalPages, 20); i++) {
+                const page = await this.pdfDoc.getPage(i);
+                const vp = page.getViewport({ scale: 0.25 });
+                const canvas = document.createElement('canvas');
+                canvas.width = vp.width;
+                canvas.height = vp.height;
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+                const item = document.createElement('div');
+                item.className = 'thumb-item' + (i === 1 ? ' active' : '');
+                const img = document.createElement('img');
+                img.src = canvas.toDataURL();
+                item.appendChild(img);
+                const lbl = document.createElement('div');
+                lbl.className = 'thumb-label';
+                lbl.textContent = 'Page ' + i;
+                item.appendChild(lbl);
+                const idx = i;
+                item.onclick = () => {
+                    document.querySelectorAll('.thumb-item').forEach(t => t.classList.remove('active'));
+                    item.classList.add('active');
+                    this.currentPage = idx;
+                    this._renderPage(idx, container);
+                };
+                strip.appendChild(item);
+            }
+            container.appendChild(strip);
+        },
+
+        async prevPage() {
+            if (this.currentPage <= 1) return;
+            this.currentPage--;
+            const c = document.getElementById('preview-content');
+            await this._renderPage(this.currentPage, c);
+        },
+
+        async nextPage() {
+            if (this.currentPage >= this.totalPages) return;
+            this.currentPage++;
+            const c = document.getElementById('preview-content');
+            await this._renderPage(this.currentPage, c);
+        },
+
+        _updatePageInfo() {
+            document.getElementById('page-info').textContent = `${this.currentPage} / ${this.totalPages}`;
+            document.getElementById('prev-page-btn').disabled = this.currentPage <= 1;
+            document.getElementById('next-page-btn').disabled = this.currentPage >= this.totalPages;
+        },
+
+        clear() {
+            this.currentFileId = null;
+            State.previewFileId = null;
+            if (this.pdfDoc) { this.pdfDoc.destroy();
+                this.pdfDoc = null; }
+            document.getElementById('preview-content').innerHTML = `
+              <div class="preview-empty">
+                <div class="preview-empty-icon">👁️</div>
+                <div class="preview-empty-text">Select a PDF file<br>to preview it here</div>
+              </div>`;
+            document.getElementById('preview-controls').classList.add('hidden');
+            document.getElementById('preview-clear-btn').style.display = 'none';
+        },
+    };
+
+    // ─────────────────────────────────────────────────────────────
+    // IMAGE-TO-PDF HANDLER
+    // ─────────────────────────────────────────────────────────────
+    async function runImageToPdf() {
+        const imageFiles = State.files.filter(f => (f.content_type || '').startsWith('image/'));
+        const selected = State.multiSelected.length ?
+            imageFiles.filter(f => State.multiSelected.includes(f.file_id)) :
+            imageFiles;
+        if (!selected.length) { Toast.warning('Upload image files first, then use this tool.'); return; }
+
+        Loader.show('Converting images to PDF…');
+        try {
+            const fd = new FormData();
+            for (const f of selected) {
+                const resp = await fetch(API.previewUrl(f.file_id));
+                const blob = await resp.blob();
+                fd.append('files', blob, f.filename);
+            }
+            fd.append('page_size', document.getElementById('i2p-size')?.value || 'a4');
+            fd.append('orientation', document.getElementById('i2p-orient')?.value || 'auto');
+            fd.append('fit_mode', document.getElementById('i2p-fit')?.value || 'fit');
+            fd.append('margin', document.getElementById('i2p-margin')?.value || '36');
+            const result = await API.post('/api/convert/image-to-pdf', fd);
+            Results.show(result, 'image-to-pdf');
+            Toast.success('Images converted to PDF!');
+        } catch (e) {
+            Toast.error('Conversion failed: ' + e.message);
+        } finally {
+            Loader.hide();
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // DRAG & DROP
+    // ─────────────────────────────────────────────────────────────
+    function setupDragDrop() {
+        const zone = document.getElementById('upload-zone');
+        const input = document.getElementById('file-input');
+        zone.addEventListener('click', (e) => { if (e.target !== input) input.click(); });
+        input.addEventListener('change', () => FileManager.uploadFiles(input.files));
+        zone.addEventListener('dragover', (e) => { e.preventDefault();
+            zone.classList.add('drag-over'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+        zone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            zone.classList.remove('drag-over');
+            FileManager.uploadFiles(e.dataTransfer.files);
+        });
+        document.addEventListener('dragover', (e) => e.preventDefault());
+        document.addEventListener('drop', (e) => e.preventDefault());
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // HEALTH CHECK
+    // ─────────────────────────────────────────────────────────────
+    async function checkHealth() {
+        const dot = document.getElementById('health-dot');
+        const text = document.getElementById('health-text');
+        try {
+            const h = await API.get('/api/health');
+            dot.classList.add('ok');
+            text.textContent = 'Online · v' + h.version;
+        } catch (e) {
+            dot.classList.add('err');
+            text.textContent = 'Offline';
+            Toast.error('Cannot connect to PDFForge API. Make sure the server is running.');
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // INIT
+    // ─────────────────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+        buildSidebar();
+        setupDragDrop();
+        checkHealth();
+        setTimeout(() => {
+            document.getElementById('loading-screen').classList.add('hidden');
+            document.getElementById('app').classList.remove('hidden');
+        }, 900);
+    });
+</script>
+</body>
+</html>
